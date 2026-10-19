@@ -32,7 +32,7 @@ The current implementation targets Forge 1.20.1 and uses runtime Minecraft metho
 ## Building
 
 ```bash
-gradle clean test build --no-daemon
+gradle clean build --no-daemon
 ```
 
 The built jar will be in:
