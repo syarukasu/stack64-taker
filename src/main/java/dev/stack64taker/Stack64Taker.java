@@ -200,6 +200,8 @@ public final class Stack64Taker {
                 return false;
             }
 
+            // 完成品スロットの材料消費、かまどの経験値、金床のレベル消費はonTakeで行われる。
+            slot.onTake(player, taken);
             slot.setChanged();
             menu.broadcastChanges();
             return true;
