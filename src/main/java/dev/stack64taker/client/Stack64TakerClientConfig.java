@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.util.Properties;
 
 import dev.stack64taker.Stack64Taker;
+import dev.stack64taker.TakeAmounts;
 import net.minecraftforge.fml.loading.FMLPaths;
 
 public final class Stack64TakerClientConfig {
@@ -16,31 +17,20 @@ public final class Stack64TakerClientConfig {
             .resolve("stack64_taker-client.properties");
 
     private static boolean loaded;
-    private static int takeAmount = Stack64Taker.DEFAULT_TAKE_AMOUNT;
+    private static long takeAmount = Stack64Taker.DEFAULT_TAKE_AMOUNT;
 
     private Stack64TakerClientConfig() {
     }
 
-    public static int getTakeAmount() {
+    public static long getTakeAmount() {
         load();
         return takeAmount;
     }
 
-    public static void setTakeAmount(int amount) {
+    public static void setTakeAmount(long amount) {
         load();
         takeAmount = Stack64Taker.sanitizeTakeAmount(amount);
         save();
-    }
-
-    public static int parseAmount(String value) {
-        if (value == null) {
-            return Stack64Taker.DEFAULT_TAKE_AMOUNT;
-        }
-        try {
-            return Stack64Taker.sanitizeTakeAmount(Integer.parseInt(value.trim()));
-        } catch (NumberFormatException ignored) {
-            return Stack64Taker.DEFAULT_TAKE_AMOUNT;
-        }
     }
 
     private static void load() {
@@ -57,7 +47,8 @@ public final class Stack64TakerClientConfig {
         Properties properties = new Properties();
         try (InputStream stream = Files.newInputStream(CONFIG_PATH)) {
             properties.load(stream);
-            takeAmount = parseAmount(properties.getProperty(KEY_AMOUNT));
+            takeAmount = TakeAmounts.parse(properties.getProperty(KEY_AMOUNT))
+                    .orElse(Stack64Taker.DEFAULT_TAKE_AMOUNT);
         } catch (IOException ignored) {
             takeAmount = Stack64Taker.DEFAULT_TAKE_AMOUNT;
         }
@@ -65,7 +56,7 @@ public final class Stack64TakerClientConfig {
 
     private static void save() {
         Properties properties = new Properties();
-        properties.setProperty(KEY_AMOUNT, Integer.toString(takeAmount));
+        properties.setProperty(KEY_AMOUNT, Long.toString(takeAmount));
         try {
             Files.createDirectories(CONFIG_PATH.getParent());
             try (OutputStream stream = Files.newOutputStream(CONFIG_PATH)) {
