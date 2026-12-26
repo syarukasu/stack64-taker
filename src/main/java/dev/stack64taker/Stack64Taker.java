@@ -178,16 +178,7 @@ public final class Stack64Taker {
                 return false;
             }
 
-            // intを超えて入っているのはBigger Stacks Longが直接持つスロットだけ。それ以外はSlotの規則に従う。
-            ItemStack taken;
-            if (available > source.getCount()) {
-                taken = LongStackBridge.split(source, amount);
-                if (source.isEmpty()) {
-                    slot.set(ItemStack.EMPTY);
-                }
-            } else {
-                taken = slot.remove((int) amount);
-            }
+            ItemStack taken = LongStackBridge.take(slot, amount);
             if (taken.isEmpty()) {
                 return false;
             }

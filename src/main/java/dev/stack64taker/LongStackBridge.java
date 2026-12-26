@@ -2,6 +2,7 @@ package dev.stack64taker;
 
 import java.lang.reflect.Method;
 
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import org.slf4j.LoggerFactory;
 
@@ -17,18 +18,22 @@ public final class LongStackBridge {
     private static final Method LIMIT;
     private static final Method GROW;
     private static final Method SPLIT;
+    /** Bigger Stacks Long 1.1.0から。 */
+    private static final Method TAKE;
 
     static {
         Method total = null;
         Method limit = null;
         Method grow = null;
         Method split = null;
+        Method take = null;
         try {
             Class<?> longStacks = Class.forName("portb.biggerstacks.longstack.LongStacks");
             total = longStacks.getMethod("total", ItemStack.class);
             limit = longStacks.getMethod("limit", ItemStack.class);
             grow = longStacks.getMethod("grow", ItemStack.class, long.class);
             split = longStacks.getMethod("split", ItemStack.class, long.class);
+            take = findTake(longStacks);
         } catch (ClassNotFoundException absent) {
             // Bigger Stacks Longが無い環境。
         } catch (ReflectiveOperationException | LinkageError changed) {
@@ -41,6 +46,15 @@ public final class LongStackBridge {
         LIMIT = complete ? limit : null;
         GROW = complete ? grow : null;
         SPLIT = split;
+        TAKE = take;
+    }
+
+    private static Method findTake(Class<?> longStacks) {
+        try {
+            return longStacks.getMethod("take", Slot.class, long.class);
+        } catch (NoSuchMethodException older) {
+            return null;
+        }
     }
 
     private LongStackBridge() {
@@ -68,10 +82,23 @@ public final class LongStackBridge {
         }
     }
 
-    public static ItemStack split(ItemStack stack, long amount) {
-        return isAvailable()
-                ? (ItemStack) call(SPLIT, stack, amount)
-                : stack.split((int) Math.min(amount, Integer.MAX_VALUE));
+    /**
+     * スロットから取り出す。intを超えて入っているスロットには中身の写しを見せているものもあり、
+     * getItem()を減らしても実物は減らないため、必ずBigger Stacks Long側の処理を通す。
+     */
+    public static ItemStack take(Slot slot, long amount) {
+        ItemStack stack = slot.getItem();
+        if (total(stack) <= stack.getCount()) {
+            return slot.remove((int) Math.min(amount, stack.getCount()));
+        }
+        if (TAKE != null) {
+            return (ItemStack) call(TAKE, slot, amount);
+        }
+        ItemStack taken = (ItemStack) call(SPLIT, stack, amount);
+        if (stack.isEmpty()) {
+            slot.set(ItemStack.EMPTY);
+        }
+        return taken;
     }
 
     private static Object call(Method method, Object... arguments) {
