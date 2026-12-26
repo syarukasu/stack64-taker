@@ -9,7 +9,9 @@ This is useful in modpacks that raise item stack limits with mods such as Bigger
 ## Behavior
 
 - Supports normal menu slots and AE2 storage-terminal virtual slots.
-- Supports amounts from 1 through 1,048,576.
+- Supports amounts from 1 through 9,223,372,036,854,775,807, typed as a number (`5000`, `5,000`) or as a power (`2^40`).
+- Buttons for common amounts and powers of two; `÷2` and `×2` step through every other one.
+- The cursor holds at most 1,073,741,823 items. With [Bigger Stacks Long](https://github.com/syarukasu/biggerstacks-long) it holds as many as that mod allows for the item, up to the full amount.
 - Merges into a compatible stack already carried by the cursor.
 - Both shortcut actions are configurable in Minecraft's key bindings screen.
 - Retains the complete behavior of the 1.2.4 baseline.

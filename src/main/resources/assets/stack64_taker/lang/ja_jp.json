@@ -5,5 +5,7 @@
   "screen.stack64_taker.amount.title": "取り出し数設定",
   "screen.stack64_taker.amount.input": "取り出し数",
   "screen.stack64_taker.amount.save": "設定",
-  "screen.stack64_taker.amount.hint": "1 から %s まで。数字入力で上書き、Enter または取り出し/設定キーで確定。"
+  "screen.stack64_taker.amount.hint": "1 から %s まで。2^n でも入力可。Enter または取り出し/設定キーで確定。",
+  "screen.stack64_taker.amount.invalid": "数字か 2^n を入力してください",
+  "screen.stack64_taker.amount.max": "最大"
 }

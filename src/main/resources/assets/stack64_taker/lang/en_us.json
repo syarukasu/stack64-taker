@@ -5,5 +5,7 @@
   "screen.stack64_taker.amount.title": "Take Amount",
   "screen.stack64_taker.amount.input": "Take amount",
   "screen.stack64_taker.amount.save": "Save",
-  "screen.stack64_taker.amount.hint": "Allowed range: 1 to %s. Typing replaces the current value. Press Enter or a Stack64 key to save."
+  "screen.stack64_taker.amount.hint": "1 to %s, or 2^n. Press Enter or a Stack64 key to save.",
+  "screen.stack64_taker.amount.invalid": "Enter a number or 2^n",
+  "screen.stack64_taker.amount.max": "MAX"
 }

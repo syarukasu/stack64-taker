@@ -20,11 +20,12 @@ import net.minecraftforge.network.simple.SimpleChannel;
 @Mod(Stack64Taker.MODID)
 public final class Stack64Taker {
     public static final String MODID = "stack64_taker";
-    public static final int DEFAULT_TAKE_AMOUNT = 64;
-    public static final int MAX_TAKE_AMOUNT = 1_048_576;
+    public static final long DEFAULT_TAKE_AMOUNT = 64L;
+    public static final long MAX_TAKE_AMOUNT = Long.MAX_VALUE;
 
     // 1.2.8では各要求にcontainerIdを含め、閉じた画面の遅延パケットを無効化する。
-    private static final String PROTOCOL = "10";
+    // 1.3.0で個数をlongにした。
+    private static final String PROTOCOL = "11";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             ResourceLocation.fromNamespaceAndPath(MODID, "main"),
             () -> PROTOCOL,
@@ -48,36 +49,33 @@ public final class Stack64Taker {
                 Optional.of(NetworkDirection.PLAY_TO_SERVER));
     }
 
-    public static int sanitizeTakeAmount(int amount) {
-        if (amount < 1) {
-            return 1;
-        }
-        return Math.min(amount, MAX_TAKE_AMOUNT);
+    public static long sanitizeTakeAmount(long amount) {
+        return Math.max(1L, amount);
     }
 
-    public static void sendTakeAmountSlotRequest(int containerId, int menuSlotIndex, int amount) {
+    public static void sendTakeAmountSlotRequest(int containerId, int menuSlotIndex, long amount) {
         CHANNEL.sendToServer(new TakeAmountSlotPacket(
                 containerId,
                 menuSlotIndex,
                 sanitizeTakeAmount(amount)));
     }
 
-    public static void sendTakeAmountAe2Request(int containerId, long serial, int amount) {
+    public static void sendTakeAmountAe2Request(int containerId, long serial, long amount) {
         CHANNEL.sendToServer(new TakeAmountAe2Packet(
                 containerId,
                 serial,
                 sanitizeTakeAmount(amount)));
     }
 
-    private static int remainingCursorRoom(AbstractContainerMenu menu, ItemStack incoming) {
+    private static long remainingCursorRoom(AbstractContainerMenu menu, ItemStack incoming) {
         ItemStack carried = menu.getCarried();
         if (carried.isEmpty()) {
-            return MAX_TAKE_AMOUNT;
+            return LongStackBridge.cursorLimit(incoming);
         }
         if (!ItemStack.isSameItemSameTags(carried, incoming)) {
             return 0;
         }
-        return Math.max(0, MAX_TAKE_AMOUNT - carried.getCount());
+        return Math.max(0L, LongStackBridge.cursorLimit(carried) - LongStackBridge.total(carried));
     }
 
     private static boolean putOnCursor(AbstractContainerMenu menu, ItemStack incoming) {
@@ -94,12 +92,11 @@ public final class Stack64Taker {
             return false;
         }
 
-        int room = Math.max(0, MAX_TAKE_AMOUNT - carried.getCount());
-        int amount = Math.min(room, incoming.getCount());
-        if (amount <= 0 || amount != incoming.getCount()) {
+        long amount = LongStackBridge.total(incoming);
+        if (amount > remainingCursorRoom(menu, incoming)) {
             return false;
         }
-        carried.grow(amount);
+        LongStackBridge.grow(carried, amount);
         return true;
     }
 
@@ -114,19 +111,19 @@ public final class Stack64Taker {
             return;
         }
         if (ItemStack.isSameItemSameTags(current, stack)) {
-            current.grow(stack.getCount());
+            LongStackBridge.grow(current, LongStackBridge.total(stack));
         }
     }
 
-    private record TakeAmountSlotPacket(int containerId, int menuSlotIndex, int amount) {
+    private record TakeAmountSlotPacket(int containerId, int menuSlotIndex, long amount) {
         private static TakeAmountSlotPacket decode(FriendlyByteBuf buffer) {
-            return new TakeAmountSlotPacket(buffer.readInt(), buffer.readInt(), buffer.readInt());
+            return new TakeAmountSlotPacket(buffer.readInt(), buffer.readInt(), buffer.readLong());
         }
 
         private static void encode(TakeAmountSlotPacket packet, FriendlyByteBuf buffer) {
             buffer.writeInt(packet.containerId);
             buffer.writeInt(packet.menuSlotIndex);
-            buffer.writeInt(packet.amount);
+            buffer.writeLong(packet.amount);
         }
 
         private static void handle(
@@ -145,7 +142,7 @@ public final class Stack64Taker {
                 ServerPlayer player,
                 int containerId,
                 int menuSlotIndex,
-                int requestedAmount) {
+                long requestedAmount) {
             if (player == null) {
                 return;
             }
@@ -155,7 +152,7 @@ public final class Stack64Taker {
                 return;
             }
 
-            int amount = sanitizeTakeAmount(requestedAmount);
+            long amount = sanitizeTakeAmount(requestedAmount);
             takeAmountFromSlot(player, menu, menuSlotIndex, amount);
         }
 
@@ -163,7 +160,7 @@ public final class Stack64Taker {
                 ServerPlayer player,
                 AbstractContainerMenu menu,
                 int menuSlotIndex,
-                int requestedAmount) {
+                long requestedAmount) {
             if (ContainerClickBounds.isInvalid(menuSlotIndex, menu.slots.size())) {
                 return false;
             }
@@ -174,13 +171,23 @@ public final class Stack64Taker {
             }
 
             ItemStack source = slot.getItem();
-            int room = remainingCursorRoom(menu, source);
-            int amount = Math.min(Math.min(requestedAmount, source.getCount()), room);
+            long available = LongStackBridge.total(source);
+            long room = remainingCursorRoom(menu, source);
+            long amount = Math.min(Math.min(requestedAmount, available), room);
             if (amount <= 0) {
                 return false;
             }
 
-            ItemStack taken = slot.remove(amount);
+            // intを超えて入っているのはBigger Stacks Longが直接持つスロットだけ。それ以外はSlotの規則に従う。
+            ItemStack taken;
+            if (available > source.getCount()) {
+                taken = LongStackBridge.split(source, amount);
+                if (source.isEmpty()) {
+                    slot.set(ItemStack.EMPTY);
+                }
+            } else {
+                taken = slot.remove((int) amount);
+            }
             if (taken.isEmpty()) {
                 return false;
             }
@@ -199,15 +206,15 @@ public final class Stack64Taker {
         }
     }
 
-    private record TakeAmountAe2Packet(int containerId, long serial, int amount) {
+    private record TakeAmountAe2Packet(int containerId, long serial, long amount) {
         private static TakeAmountAe2Packet decode(FriendlyByteBuf buffer) {
-            return new TakeAmountAe2Packet(buffer.readInt(), buffer.readLong(), buffer.readInt());
+            return new TakeAmountAe2Packet(buffer.readInt(), buffer.readLong(), buffer.readLong());
         }
 
         private static void encode(TakeAmountAe2Packet packet, FriendlyByteBuf buffer) {
             buffer.writeInt(packet.containerId);
             buffer.writeLong(packet.serial);
-            buffer.writeInt(packet.amount);
+            buffer.writeLong(packet.amount);
         }
 
         private static void handle(
@@ -226,7 +233,7 @@ public final class Stack64Taker {
                 ServerPlayer player,
                 int containerId,
                 long serial,
-                int requestedAmount) {
+                long requestedAmount) {
             if (player == null || serial < 0L) {
                 return;
             }
@@ -257,8 +264,8 @@ public final class Stack64Taker {
 
                 Method toStack = aeItemKeyClass.getMethod("toStack", int.class);
                 ItemStack probe = (ItemStack) toStack.invoke(key, 1);
-                int room = remainingCursorRoom(menu, probe);
-                int amount = Math.min(sanitizeTakeAmount(requestedAmount), room);
+                long room = remainingCursorRoom(menu, probe);
+                long amount = Math.min(sanitizeTakeAmount(requestedAmount), room);
                 if (amount <= 0) {
                     return;
                 }
@@ -294,15 +301,15 @@ public final class Stack64Taker {
                         powerSource,
                         storage,
                         key,
-                        (long) amount,
+                        amount,
                         actionSource);
                 long extracted = extractedResult instanceof Long value ? value : 0L;
                 if (extracted <= 0L) {
                     return;
                 }
 
-                int carriedAmount = (int) Math.min((long) amount, extracted);
-                ItemStack carried = (ItemStack) toStack.invoke(key, carriedAmount);
+                ItemStack carried = (ItemStack) toStack.invoke(key, 1);
+                LongStackBridge.grow(carried, Math.min(amount, extracted) - 1L);
                 if (carried.isEmpty() || !putOnCursor(menu, carried)) {
                     return;
                 }
