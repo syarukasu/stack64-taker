@@ -7,5 +7,11 @@
   "screen.stack64_taker.amount.save": "設定",
   "screen.stack64_taker.amount.hint": "1 から %s まで。2^n でも入力可。Enter または取り出し/設定キーで確定。",
   "screen.stack64_taker.amount.invalid": "数字か 2^n を入力してください",
-  "screen.stack64_taker.amount.max": "最大"
+  "screen.stack64_taker.amount.max": "最大",
+  "screen.stack64_taker.hold.amount": "%s 個取り出す",
+  "screen.stack64_taker.hold.scroll": "ホイール: ×2 / ÷2、Shift+ホイール: ×10 / ÷10",
+  "screen.stack64_taker.hold.type": "数字入力: 5000 や 2^40",
+  "screen.stack64_taker.hold.obtainable": "取れるのは %s 個",
+  "screen.stack64_taker.hold.release": "離す: 取り出す、右クリック/Esc: 取消",
+  "screen.stack64_taker.hold.total": "カーソルは合わせて %s 個"
 }

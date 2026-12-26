@@ -73,18 +73,14 @@ public final class Stack64TakerAmountScreen extends Screen {
             addPreset("2^" + EXPONENTS[i], left + i * (PRESET_WIDTH + GAP), top + 78, PRESET_WIDTH);
         }
 
-        int stepWidth = (ROW_WIDTH - 2 * GAP) / 3;
-        addRenderableWidget(Button.builder(Component.literal("\u00f72"), button -> step(TakeAmounts::halved))
-                .bounds(left, top + 102, stepWidth, 20)
-                .build());
-        addRenderableWidget(Button.builder(Component.literal("\u00d72"), button -> step(TakeAmounts::doubled))
-                .bounds(left + stepWidth + GAP, top + 102, stepWidth, 20)
-                .build());
-        addRenderableWidget(Button.builder(
+        addWideButton(0, Component.literal("\u00f710"), button -> step(amount -> TakeAmounts.divide(amount, 10)));
+        addWideButton(1, Component.literal("\u00f72"), button -> step(amount -> TakeAmounts.divide(amount, 2)));
+        addWideButton(2, Component.literal("\u00d72"), button -> step(amount -> TakeAmounts.multiply(amount, 2)));
+        addWideButton(3, Component.literal("\u00d710"), button -> step(amount -> TakeAmounts.multiply(amount, 10)));
+        addWideButton(
+                4,
                 Component.translatable("screen.stack64_taker.amount.max"),
-                button -> amountBox.setValue(Long.toString(Stack64Taker.MAX_TAKE_AMOUNT)))
-                .bounds(left + 2 * (stepWidth + GAP), top + 102, stepWidth, 20)
-                .build());
+                button -> amountBox.setValue(Long.toString(Stack64Taker.MAX_TAKE_AMOUNT)));
 
         saveButton = addRenderableWidget(Button.builder(
                 Component.translatable("screen.stack64_taker.amount.save"),
@@ -102,6 +98,14 @@ public final class Stack64TakerAmountScreen extends Screen {
     private void addPreset(String text, int x, int y, int buttonWidth) {
         addRenderableWidget(Button.builder(Component.literal(text), button -> amountBox.setValue(text))
                 .bounds(x, y, buttonWidth, 20)
+                .build());
+    }
+
+    /** 3段目の5等分ボタン。 */
+    private void addWideButton(int column, Component label, Button.OnPress action) {
+        int buttonWidth = (ROW_WIDTH - 4 * GAP) / 5;
+        addRenderableWidget(Button.builder(label, action)
+                .bounds((width - ROW_WIDTH) / 2 + column * (buttonWidth + GAP), top() + 102, buttonWidth, 20)
                 .build());
     }
 

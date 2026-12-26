@@ -8,9 +8,11 @@ This is useful in modpacks that raise item stack limits with mods such as Bigger
 
 ## Behavior
 
+- A short press of **Take amount** takes the set amount when the key is released.
+- Hold the key to choose the amount without opening the screen. The items appear at the cursor as they will be taken: scroll for `×2` / `÷2` up to all there is, Shift+scroll for `×10` / `÷10`, or type `5000` or `2^40`. Release to take, right click or Esc to cancel. The new amount is kept for the next press.
 - Supports normal menu slots and AE2 storage-terminal virtual slots.
 - Supports amounts from 1 through 9,223,372,036,854,775,807, typed as a number (`5000`, `5,000`) or as a power (`2^40`).
-- Buttons for common amounts and powers of two; `÷2` and `×2` step through every other one.
+- Buttons for common amounts and powers of two; `÷2`, `×2`, `÷10` and `×10` step from there.
 - The cursor holds at most 1,073,741,823 items. With [Bigger Stacks Long](https://github.com/syarukasu/biggerstacks-long) it holds as many as that mod allows for the item, up to the full amount.
 - Merges into a compatible stack already carried by the cursor.
 - Both shortcut actions are configurable in Minecraft's key bindings screen.

@@ -1,10 +1,11 @@
 package dev.stack64taker.mixin;
 
 import dev.stack64taker.ContainerClickBounds;
+import dev.stack64taker.LongStackBridge;
 import dev.stack64taker.Stack64Taker;
 import dev.stack64taker.client.Stack64TakerAmountScreen;
-import dev.stack64taker.client.Stack64TakerClientConfig;
 import dev.stack64taker.client.Stack64TakerKeyMappings;
+import dev.stack64taker.client.TakeHold;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -30,7 +31,7 @@ public abstract class AbstractContainerScreenMixin {
         if (!Stack64TakerKeyMappings.isTakeAmountMouseAction(button)) {
             return;
         }
-        if (stack64taker$sendTakeAmount(stack64taker$getSlotUnderMouse())) {
+        if (stack64taker$beginTake(stack64taker$getSlotUnderMouse())) {
             cir.setReturnValue(true);
         }
     }
@@ -49,7 +50,7 @@ public abstract class AbstractContainerScreenMixin {
         if (!Stack64TakerKeyMappings.isTakeAmountKeyAction(keyCode, scanCode)) {
             return;
         }
-        if (stack64taker$sendTakeAmount(stack64taker$getSlotUnderMouse())) {
+        if (stack64taker$beginTake(stack64taker$getSlotUnderMouse())) {
             cir.setReturnValue(true);
         }
     }
@@ -59,7 +60,7 @@ public abstract class AbstractContainerScreenMixin {
         return screen.getSlotUnderMouse();
     }
 
-    private boolean stack64taker$sendTakeAmount(Slot slot) {
+    private boolean stack64taker$beginTake(Slot slot) {
         if (slot == null) {
             return false;
         }
@@ -74,10 +75,11 @@ public abstract class AbstractContainerScreenMixin {
         boolean ae2StorageMenu = stack64taker$isAe2StorageMenu(menu);
         Long ae2Serial = stack64taker$getAe2RepoSerial(slot);
         if (ae2Serial != null) {
-            Stack64Taker.sendTakeAmountAe2Request(
-                    menu.containerId,
-                    ae2Serial,
-                    Stack64TakerClientConfig.getTakeAmount());
+            TakeHold.begin(
+                    screen,
+                    slot.getItem(),
+                    () -> stack64taker$getAe2StoredAmount(slot, ae2Serial),
+                    amount -> Stack64Taker.sendTakeAmountAe2Request(menu.containerId, ae2Serial, amount));
             return true;
         }
 
@@ -94,10 +96,11 @@ public abstract class AbstractContainerScreenMixin {
             return false;
         }
 
-        Stack64Taker.sendTakeAmountSlotRequest(
-                menu.containerId,
-                menuSlotIndex,
-                Stack64TakerClientConfig.getTakeAmount());
+        TakeHold.begin(
+                screen,
+                slot.getItem(),
+                () -> LongStackBridge.total(slot.getItem()),
+                amount -> Stack64Taker.sendTakeAmountSlotRequest(menu.containerId, menuSlotIndex, amount));
         return true;
     }
 
@@ -117,6 +120,12 @@ public abstract class AbstractContainerScreenMixin {
                 return null;
             }
 
+            // 液体などはカーソルに持てない。
+            Object what = entry.getClass().getMethod("getWhat").invoke(entry);
+            if (what == null || !"appeng.api.stacks.AEItemKey".equals(what.getClass().getName())) {
+                return null;
+            }
+
             Object storedAmount = entry.getClass().getMethod("getStoredAmount").invoke(entry);
             if (!(storedAmount instanceof Long amount) || amount <= 0L) {
                 return null;
@@ -126,6 +135,20 @@ public abstract class AbstractContainerScreenMixin {
             return serial instanceof Long value ? value : null;
         } catch (IllegalArgumentException | ReflectiveOperationException | SecurityException ignored) {
             return null;
+        }
+    }
+
+    /** 押している間に端末の並びが変わり、同じスロットが別の項目になっていれば0。 */
+    private long stack64taker$getAe2StoredAmount(Slot slot, long serial) {
+        Long shown = stack64taker$getAe2RepoSerial(slot);
+        if (shown == null || shown != serial) {
+            return 0L;
+        }
+        try {
+            Object entry = slot.getClass().getMethod("getEntry").invoke(slot);
+            return (Long) entry.getClass().getMethod("getStoredAmount").invoke(entry);
+        } catch (ReflectiveOperationException | ClassCastException | SecurityException ignored) {
+            return 0L;
         }
     }
 }
