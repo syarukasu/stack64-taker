@@ -32,11 +32,22 @@ public final class TakeAmounts {
         return value.signum() > 0 ? OptionalLong.of(value.min(MAX).longValue()) : OptionalLong.empty();
     }
 
-    public static long doubled(long amount) {
-        return amount > Long.MAX_VALUE / 2 ? Long.MAX_VALUE : amount * 2;
+    /** longを超える場合はlongの最大値にする。 */
+    public static long multiply(long amount, long factor) {
+        return amount > Long.MAX_VALUE / factor ? Long.MAX_VALUE : amount * factor;
     }
 
-    public static long halved(long amount) {
-        return Math.max(1L, amount / 2);
+    /** 端数は切り捨て、1未満にはしない。 */
+    public static long divide(long amount, long divisor) {
+        return Math.max(1L, amount / divisor);
+    }
+
+    /** amountより小さい最大のbaseの累乗。1未満にはしない。 */
+    public static long powerBelow(long amount, long base) {
+        long power = 1L;
+        while (power <= (amount - 1L) / base) {
+            power *= base;
+        }
+        return power;
     }
 }

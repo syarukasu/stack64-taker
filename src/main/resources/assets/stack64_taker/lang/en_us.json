@@ -7,5 +7,11 @@
   "screen.stack64_taker.amount.save": "Save",
   "screen.stack64_taker.amount.hint": "1 to %s, or 2^n. Press Enter or a Stack64 key to save.",
   "screen.stack64_taker.amount.invalid": "Enter a number or 2^n",
-  "screen.stack64_taker.amount.max": "MAX"
+  "screen.stack64_taker.amount.max": "MAX",
+  "screen.stack64_taker.hold.amount": "Take %s",
+  "screen.stack64_taker.hold.scroll": "Scroll: ×2 / ÷2, with Shift: ×10 / ÷10",
+  "screen.stack64_taker.hold.type": "Type 5000 or 2^40",
+  "screen.stack64_taker.hold.obtainable": "Only %s to take",
+  "screen.stack64_taker.hold.release": "Release: take, right click or Esc: cancel",
+  "screen.stack64_taker.hold.total": "%s at the cursor"
 }
